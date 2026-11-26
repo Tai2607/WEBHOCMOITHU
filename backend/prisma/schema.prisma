@@ -1,0 +1,181 @@
+// IMMORTAL ACADEMY - PostgreSQL schema.
+// `url` is the runtime/app URL (restricted role). `directUrl` is used by the Prisma CLI
+// (migrate/introspection) and must point at an owner role. See scripts/prisma-cli.ts.
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model User {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  email         String    @unique @db.VarChar(254)
+  username      String    @unique @db.VarChar(20)
+  passwordHash  String    @map("password_hash")
+  role          String    @default("student") @db.VarChar(32)
+  isActive      Boolean   @default(true) @map("is_active")
+  emailVerified Boolean   @default(false) @map("email_verified")
+  status        String    @default("active") @db.VarChar(16)
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(6)
+  lastSignInAt  DateTime? @map("last_sign_in_at") @db.Timestamptz(6)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  profile        Profile?
+  sessions       UserSession[]
+  cultivation    CultivationProgress?
+  learning       LearningProgress[]
+  resetTokens    PasswordResetToken[]
+  studyLog       StudyLog[]
+  activity       ActivityLog[]
+
+  @@index([status])
+  @@index([role])
+  @@index([createdAt])
+  @@map("users")
+}
+
+model Profile {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String   @unique @map("user_id") @db.Uuid
+  fullName  String   @default("") @map("full_name") @db.VarChar(80)
+  avatarUrl String?  @map("avatar_url") @db.VarChar(512)
+  biography String?  @db.VarChar(2000)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("profiles")
+}
+
+model UserSession {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId            String   @map("user_id") @db.Uuid
+  tokenHash         String   @unique @map("token_hash") @db.VarChar(64)
+  expiresAt         DateTime @map("expires_at") @db.Timestamptz(6)
+  absoluteExpiresAt DateTime @map("absolute_expires_at") @db.Timestamptz(6)
+  remember          Boolean  @default(false)
+  lastUsedAt        DateTime @default(now()) @map("last_used_at") @db.Timestamptz(6)
+  userAgent         String?  @map("user_agent") @db.VarChar(255)
+  ip                String?  @db.VarChar(64)
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("user_sessions")
+}
+
+model CultivationProgress {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId         String    @unique @map("user_id") @db.Uuid
+  currentRealm   String    @default("luyen-khi") @map("current_realm") @db.VarChar(32)
+  currentExp     Int       @default(0) @map("current_exp")
+  totalStudyTime Int       @default(0) @map("total_study_time")
+  learningStreak Int       @default(0) @map("learning_streak")
+  lastStudyDate  DateTime? @map("last_study_date") @db.Date
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("cultivation_progress")
+}
+
+model Course {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  title       String   @db.VarChar(200)
+  description String   @default("")
+  thumbnail   String   @default("") @db.VarChar(512)
+  status      String   @default("published") @db.VarChar(16)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  lessons Lesson[]
+
+  @@index([status])
+  @@map("courses")
+}
+
+model Lesson {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  courseId    String   @map("course_id") @db.Uuid
+  title       String   @db.VarChar(200)
+  content     String   @default("")
+  lessonOrder Int      @default(0) @map("lesson_order")
+  slug        String   @unique @db.VarChar(64)
+  han         String   @default("") @db.VarChar(16)
+  category    String   @default("") @db.VarChar(64)
+  minutes     Int      @default(0)
+  exp         Int      @default(0)
+  tier        Int      @default(1)
+  description String   @default("")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  course   Course             @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  progress LearningProgress[]
+
+  @@index([courseId, lessonOrder])
+  @@map("lessons")
+}
+
+model LearningProgress {
+  id                 String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId             String    @map("user_id") @db.Uuid
+  lessonId           String    @map("lesson_id") @db.Uuid
+  completionStatus   Boolean   @default(false) @map("completion_status")
+  progressPercentage Int       @default(0) @map("progress_percentage")
+  completedAt        DateTime? @map("completed_at") @db.Timestamptz(6)
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lesson Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, lessonId])
+  @@index([lessonId])
+  @@map("learning_progress")
+}
+
+model PasswordResetToken {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash") @db.VarChar(64)
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(6)
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(6)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("password_reset_tokens")
+}
+
+model StudyLog {
+  userId  String   @map("user_id") @db.Uuid
+  day     DateTime @db.Date
+  minutes Int      @default(0)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, day])
+  @@map("study_log")
+}
+
+model ActivityLog {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  kind      String   @db.VarChar(32)
+  detail    String
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@map("activity_log")
+}

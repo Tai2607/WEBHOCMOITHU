@@ -1,0 +1,86 @@
+/* ═══ IMMORTAL ACADEMY · HỆ SẮC LINH KHÍ ═══ */
+:root{
+  /* nền & mặt phẳng */
+  --void:#06040f;
+  --ink:#0b0819;
+  --surface:#130d29;
+  --surface-2:#1b1338;
+  --overlay:#241a4a;
+  --scrim:rgba(4,2,12,.72);
+
+  /* họ tím chủ đạo */
+  --violet:#8b5cf6;
+  --violet-deep:#5b21b6;
+  --violet-bright:#b98cff;
+  --violet-ink:#2a1b57;
+
+  /* accent bão hoà */
+  --azure:#3b82f6;
+  --azure-bright:#60a5fa;
+  --cyan:#22d3ee;
+  --jade:#34f5c5;
+  --jade-deep:#0f9b7a;
+  --gold:#f2c14e;
+  --gold-bright:#ffe08a;
+  --gold-deep:#a97a1e;
+  --magenta:#ff4fd8;
+  --cinnabar:#ff3b5c;
+  --amber:#ff9f1c;
+
+  /* trung tính ấm / lạnh */
+  --parchment:#f6ecd9;
+  --parchment-dim:#ddd0bb;
+  --mist:#b9b2d6;
+  --mist-dim:#948cb5;
+  --slate:#5f5780;
+  --slate-deep:#3a3358;
+
+  /* ngữ nghĩa */
+  --ok:#34f5c5;
+  --warn:#ff9f1c;
+  --danger:#ff5470;
+  --info:#60a5fa;
+
+  /* biểu đồ — 7 sắc tách biệt cả theo độ sáng */
+  --c1:#f2c14e; --c2:#34f5c5; --c3:#60a5fa; --c4:#b98cff;
+  --c5:#ff4fd8; --c6:#ff7a6b; --c7:#22d3ee;
+
+  /* chữ */
+  --f-display:'Playfair Display', 'Iowan Old Style', Georgia, serif;
+  --f-rune:'Cinzel', 'Playfair Display', Georgia, serif;
+  --f-body:'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --f-han:'Noto Serif SC', 'Songti SC', serif;
+  --f-mono:'JetBrains Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+
+  /* hình khối */
+  --r-xs:8px; --r-sm:12px; --r-md:18px; --r-lg:26px; --r-xl:34px; --r-pill:999px;
+  --topbar-h:70px;
+
+  --e-out:cubic-bezier(.16,.84,.34,1);
+  --e-in-out:cubic-bezier(.65,.02,.28,1);
+  --e-spring:cubic-bezier(.34,1.56,.5,1);
+
+  --sh-1:0 2px 10px rgba(3,1,10,.5);
+  --sh-2:0 14px 40px -12px rgba(3,1,10,.75);
+  --sh-3:0 34px 90px -26px rgba(3,1,10,.9);
+  --glow-gold:0 0 0 1px rgba(242,193,78,.28), 0 0 28px -6px rgba(242,193,78,.45);
+  --glow-jade:0 0 0 1px rgba(52,245,197,.30), 0 0 30px -6px rgba(52,245,197,.42);
+  --glow-violet:0 0 0 1px rgba(185,140,255,.30), 0 0 34px -8px rgba(139,92,246,.55);
+
+  --glass:linear-gradient(158deg, rgba(36,26,74,.62) 0%, rgba(19,13,41,.72) 46%, rgba(11,8,25,.80) 100%);
+  --hairline:linear-gradient(140deg, rgba(242,193,78,.55), rgba(185,140,255,.30) 38%, rgba(52,245,197,.34) 72%, rgba(242,193,78,.42));
+}
+
+/* thanh cuộn theo ngôn ngữ thị giác của tiên môn */
+*{scrollbar-width:thin;scrollbar-color:var(--violet-deep) rgba(11,8,25,.6)}
+::-webkit-scrollbar{width:11px;height:11px}
+::-webkit-scrollbar-track{background:linear-gradient(180deg,rgba(11,8,25,.85),rgba(19,13,41,.85));border-left:1px solid rgba(185,140,255,.10)}
+::-webkit-scrollbar-thumb{
+  background:linear-gradient(180deg,var(--violet) 0%,var(--violet-deep) 55%,#3f2a7a 100%);
+  border-radius:99px;border:2px solid rgba(6,4,15,.9);
+  box-shadow:inset 0 0 0 1px rgba(242,193,78,.22);
+}
+::-webkit-scrollbar-thumb:hover{background:linear-gradient(180deg,var(--gold) 0%,var(--violet) 60%,var(--violet-deep) 100%);box-shadow:inset 0 0 0 1px rgba(255,224,138,.5),0 0 12px rgba(242,193,78,.35)}
+::-webkit-scrollbar-corner{background:rgba(11,8,25,.85)}
+
+::selection{background:rgba(242,193,78,.30);color:#fff8e6}

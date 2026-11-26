@@ -1,0 +1,47 @@
+# Render blueprint for the API. Database lives at postgres.taikon.id.vn; no managed DB is created here.
+services:
+  - type: web
+    name: immortal-academy-api
+    runtime: node
+    plan: starter
+    buildCommand: npm ci --include=dev && npx prisma generate && npx tsc -p tsconfig.build.json
+    preDeployCommand: npx prisma migrate deploy
+    startCommand: node dist/server.js
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 4000
+      - key: FRONTEND_URL
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
+      - key: CSRF_SECRET
+        generateValue: true
+      - key: COOKIE_SAMESITE
+        value: none   # cross-site frontend on another domain; requires HTTPS
+      - key: TRUST_PROXY
+        value: "1"
+      - key: DATABASE_URL
+        sync: false
+      - key: DIRECT_URL
+        sync: false
+      - key: DB_SSL
+        value: verify-full
+      - key: DB_SSL_CA
+        sync: false
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        value: "587"
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASSWORD
+        sync: false
+      - key: SMTP_FROM
+        sync: false
+      - key: APP_TIMEZONE
+        value: Asia/Ho_Chi_Minh
+      - key: LOG_LEVEL
+        value: info

@@ -1,0 +1,15 @@
+# Secrets and local state — never commit
+.env
+.env.*
+!.env.example
+*.env
+.admin-credentials.txt
+backend/.env.remote
+backend/.env.migrate
+backend/.admin-credentials.txt
+
+node_modules/
+dist/
+coverage/
+*.log
+.scratch/
