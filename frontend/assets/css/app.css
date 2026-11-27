@@ -111,6 +111,69 @@
 .lesson .reward{font-family:var(--f-mono);font-size:12.5px;color:var(--gold);white-space:nowrap}
 .lesson.done .reward{color:var(--jade)}
 .lesson-filter{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.lesson [data-read]{cursor:pointer}
+.lesson-desc{font-size:12px;color:var(--mist-dim);margin-top:3px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.lesson-acts{display:flex;gap:6px;flex-shrink:0;align-items:center}
+
+/* ── ĐA MÔN HỌC (CHỌN MÔN) ── */
+.course-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px;margin-bottom:16px}
+.course-card{text-align:left;padding:13px 15px;border-radius:var(--r-md);display:flex;flex-direction:column;gap:7px;
+  background:linear-gradient(155deg,rgba(36,26,74,.48),rgba(8,5,20,.44));box-shadow:inset 0 0 0 1px rgba(185,140,255,.16);transition:.28s var(--e-out)}
+.course-card:hover{box-shadow:inset 0 0 0 1px rgba(242,193,78,.42);transform:translateY(-2px)}
+.course-card.on{background:linear-gradient(155deg,rgba(242,193,78,.16),rgba(139,92,246,.16));box-shadow:inset 0 0 0 1.5px rgba(242,193,78,.65),0 14px 28px -18px rgba(242,193,78,.55)}
+.course-card .cc-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.course-card b{font-size:13.8px;font-weight:600;color:var(--parchment);line-height:1.35}
+.course-card.on b{color:var(--gold-bright)}
+.course-card .cc-desc{font-size:11.6px;color:var(--mist-dim);line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.course-bar{height:5px;border-radius:99px;background:rgba(185,140,255,.14);overflow:hidden;margin-top:auto}
+.course-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--violet),var(--jade),var(--gold));transition:width .6s var(--e-out)}
+
+/* ── ĐỌC BÀI GIẢNG (LESSON READER) ── */
+.lr-meta{display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--mist-dim);margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid rgba(185,140,255,.14)}
+.lr-meta span{display:inline-flex;align-items:center;gap:5px}
+.lr-meta svg{width:13px;height:13px}
+.lr-summary{padding:11px 14px;border-radius:12px;margin-bottom:14px;font-size:13.2px;color:var(--parchment-dim);
+  background:rgba(52,245,197,.07);box-shadow:inset 0 0 0 1px rgba(52,245,197,.22)}
+.lesson-reader{font-size:14px;line-height:1.72;color:var(--parchment-dim)}
+.lesson-reader h3{font-family:var(--f-display);font-size:18px;color:var(--gold-bright);margin:20px 0 8px;padding-bottom:5px;border-bottom:1px solid rgba(242,193,78,.18)}
+.lesson-reader h3:first-child{margin-top:0}
+.lesson-reader h4{font-family:var(--f-body);font-size:14px;font-weight:700;color:var(--jade);text-transform:none;letter-spacing:0;margin:15px 0 6px}
+.lesson-reader h5{font-family:var(--f-body);font-size:13.2px;font-weight:700;color:var(--violet-bright);margin:12px 0 4px}
+.lesson-reader p{margin:8px 0}
+.lesson-reader strong{color:var(--parchment);font-weight:600}
+.lesson-reader code{font-family:var(--f-mono);font-size:12.4px;padding:1px 6px;border-radius:6px;background:rgba(185,140,255,.14);color:#d9f5ff}
+.lesson-reader .lr-code{margin:10px 0;border-radius:12px;background:rgba(4,2,12,.76);box-shadow:inset 0 0 0 1px rgba(185,140,255,.22);overflow:auto}
+.lesson-reader .lr-code pre{margin:0;padding:12px 14px;font-family:var(--f-mono);font-size:12px;line-height:1.6;color:#d6eeff;white-space:pre}
+.lesson-reader .lr-quote{margin:12px 0;padding:10px 14px;border-left:3px solid var(--gold);border-radius:0 10px 10px 0;background:rgba(242,193,78,.08);color:var(--parchment)}
+.lesson-reader .lr-list{display:grid;gap:6px;margin:8px 0}
+.lesson-reader .lr-olist{display:grid;gap:6px;margin:8px 0;padding-left:20px;list-style:decimal}
+.lesson-reader .lr-olist li{padding-left:4px}
+.lesson-reader .lr-olist li::before{display:none}
+.lesson-reader .lr-table-wrap{overflow-x:auto;margin:12px 0;border-radius:12px;box-shadow:inset 0 0 0 1px rgba(185,140,255,.2)}
+.lesson-reader .lr-table{width:100%;border-collapse:collapse;font-size:12.8px}
+.lesson-reader .lr-table th{text-align:left;padding:9px 12px;background:rgba(30,21,64,.85);color:var(--gold-bright);font-weight:600;border-bottom:1px solid rgba(185,140,255,.22)}
+.lesson-reader .lr-table td{padding:8px 12px;border-bottom:1px solid rgba(185,140,255,.1);color:var(--mist)}
+.lesson-reader .lr-table tr:last-child td{border-bottom:0}
+
+/* ── QUẢN LÝ MÔN HỌC & BÀI GIẢNG (ADMIN) ── */
+.admin-courses{display:grid;gap:10px}
+.course-admin-row{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:var(--r-md);flex-wrap:wrap;
+  background:linear-gradient(150deg,rgba(36,26,74,.44),rgba(8,5,20,.38));box-shadow:inset 0 0 0 1px rgba(185,140,255,.15)}
+.course-admin-row .car-info{flex:1;min-width:220px}
+.course-admin-row .car-info b{font-size:15px;color:var(--parchment);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.course-admin-row .car-info p{font-size:12.2px;color:var(--mist-dim);margin-top:4px;line-height:1.45}
+.course-admin-row .car-acts{display:flex;gap:7px;flex-wrap:wrap}
+.lesson-admin-list{display:grid;gap:8px;margin-top:10px}
+.lesson-admin-row{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;
+  background:rgba(18,12,40,.65);box-shadow:inset 0 0 0 1px rgba(185,140,255,.14)}
+.lesson-admin-row .lar-han{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;font-family:var(--f-han);
+  background:rgba(242,193,78,.14);color:var(--gold-bright);flex-shrink:0}
+.lesson-admin-row .lar-info{flex:1;min-width:0}
+.lesson-admin-row .lar-info b{display:block;font-size:13.2px;color:var(--parchment)}
+.lesson-admin-row .lar-info span{font-size:11px;color:var(--slate)}
+.form-grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.form-grid-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.md-editor{min-height:210px;font-family:var(--f-mono);font-size:12.5px;line-height:1.58}
 
 /* ── BIỂU ĐỒ ── */
 .chart-wrap{position:relative}
@@ -258,7 +321,9 @@ table.tbl tbody tr:last-child td{border-bottom:0}
   .g-4{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media (max-width:760px){
-  .g-2,.g-3{grid-template-columns:1fr}
+  .g-2,.g-3,.form-grid-2,.form-grid-3{grid-template-columns:1fr}
+  .lesson{flex-wrap:wrap}
+  .lesson-acts{width:100%;justify-content:flex-end}
   .hero-card{gap:15px}
   .hero-kpis{width:100%}
   .kpi{flex:1;min-width:96px}

@@ -13,21 +13,25 @@
     { id: 10, name: 'Chân Tiên', han: '真仙', min: 260000, color: '#ffe08a', desc: 'Siêu thoát phàm trần, danh khắc Tiên Bảng. Con đường phía trước là vô tận.' }
   ];
 
+  const COURSES = [
+    { id: 'default-web', title: 'Nhập Môn Lập Trình Web', description: 'Từ phù lục HTML đến hộ thân cương bảo mật: con đường mười bốn bộ công pháp cho tu sĩ mới nhập môn.', status: 'published', lesson_count: 14 }
+  ];
+
   const LESSONS = [
-    { id: 'l01', han: '符', title: 'Phù lục căn bản — cấu trúc thẻ HTML', cat: 'HTML', minutes: 25, exp: 180, tier: 1, desc: 'Học cách dựng bộ khung một trang: thẻ, thuộc tính, thứ bậc nội dung.' },
-    { id: 'l02', han: '文', title: 'Văn tự chi đạo — tiêu đề, đoạn, danh sách', cat: 'HTML', minutes: 20, exp: 150, tier: 1, desc: 'Chữ nghĩa có trật tự thì người đọc mới không lạc trong sương mù.' },
-    { id: 'l03', han: '鏈', title: 'Liên kết trận — thẻ a và đường dẫn', cat: 'HTML', minutes: 18, exp: 140, tier: 1, desc: 'Nối các động phủ với nhau bằng đường dẫn tuyệt đối và tương đối.' },
-    { id: 'l04', han: '影', title: 'Ảnh tượng thuật — img, alt và tối ưu', cat: 'HTML', minutes: 22, exp: 170, tier: 2, desc: 'Hình ảnh phải có lời mô tả, nếu không người khiếm thị sẽ lạc lối.' },
-    { id: 'l05', han: '表', title: 'Biểu trận — form, input và label', cat: 'HTML', minutes: 30, exp: 230, tier: 2, desc: 'Cửa ngõ thu nhận tâm niệm của người dùng. Chính là thứ ngươi vừa đi qua.' },
-    { id: 'l06', han: '色', title: 'Sắc tướng quyết — màu, nền và biến CSS', cat: 'CSS', minutes: 28, exp: 220, tier: 2, desc: 'Dựng hệ sắc riêng cho môn phái, đừng vay màu của kẻ khác.' },
-    { id: 'l07', han: '佈', title: 'Bố cục trận — Flexbox và Grid', cat: 'CSS', minutes: 35, exp: 280, tier: 3, desc: 'Xếp đặt điện đường sao cho vững ở mọi khổ màn hình.' },
-    { id: 'l08', han: '動', title: 'Khinh thân thuật — transition và keyframes', cat: 'CSS', minutes: 30, exp: 260, tier: 3, desc: 'Chuyển động phải có lý do: dẫn mắt, báo trạng thái, thưởng cho hành động.' },
-    { id: 'l09', han: '靈', title: 'Linh thức — biến, hàm và điều kiện JS', cat: 'JS', minutes: 40, exp: 320, tier: 4, desc: 'Thổi sinh khí vào trang tĩnh: trang bắt đầu biết suy nghĩ.' },
-    { id: 'l10', han: '感', title: 'Cảm ứng thuật — DOM và sự kiện', cat: 'JS', minutes: 38, exp: 310, tier: 4, desc: 'Trang lắng nghe ngón tay người dùng và đáp lại tức khắc.' },
-    { id: 'l11', han: '儲', title: 'Tàng bảo các — localStorage và trạng thái', cat: 'JS', minutes: 32, exp: 290, tier: 5, desc: 'Ghi nhớ tâm niệm giữa các lần bế quan, không để công phu trôi mất.' },
-    { id: 'l12', han: '通', title: 'Thông thiên thuật — fetch và bất đồng bộ', cat: 'JS', minutes: 45, exp: 380, tier: 5, desc: 'Gọi linh tín vượt ngàn dặm tới máy chủ và chờ hồi âm.' },
-    { id: 'l13', han: '盾', title: 'Hộ thân cương — xác thực và bảo mật', cat: 'Bảo mật', minutes: 42, exp: 400, tier: 6, desc: 'Không bao giờ lưu mật khẩu thô, không bao giờ lộ khoá bí mật ra tiền sảnh.' },
-    { id: 'l14', han: '陣', title: 'Đại trận đồ — xác thực phía máy chủ và phân quyền', cat: 'Bảo mật', minutes: 48, exp: 450, tier: 6, desc: 'Mỗi tu sĩ chỉ được mở động phủ của chính mình. Máy chủ giữ điều đó.' }
+    { id: 'l01', course_id: 'default-web', han: '符', title: 'Phù lục căn bản — cấu trúc thẻ HTML', cat: 'HTML', minutes: 25, exp: 180, tier: 1, desc: 'Học cách dựng bộ khung một trang: thẻ, thuộc tính, thứ bậc nội dung.' },
+    { id: 'l02', course_id: 'default-web', han: '文', title: 'Văn tự chi đạo — tiêu đề, đoạn, danh sách', cat: 'HTML', minutes: 20, exp: 150, tier: 1, desc: 'Chữ nghĩa có trật tự thì người đọc mới không lạc trong sương mù.' },
+    { id: 'l03', course_id: 'default-web', han: '鏈', title: 'Liên kết trận — thẻ a và đường dẫn', cat: 'HTML', minutes: 18, exp: 140, tier: 1, desc: 'Nối các động phủ với nhau bằng đường dẫn tuyệt đối và tương đối.' },
+    { id: 'l04', course_id: 'default-web', han: '影', title: 'Ảnh tượng thuật — img, alt và tối ưu', cat: 'HTML', minutes: 22, exp: 170, tier: 2, desc: 'Hình ảnh phải có lời mô tả, nếu không người khiếm thị sẽ lạc lối.' },
+    { id: 'l05', course_id: 'default-web', han: '表', title: 'Biểu trận — form, input và label', cat: 'HTML', minutes: 30, exp: 230, tier: 2, desc: 'Cửa ngõ thu nhận tâm niệm của người dùng. Chính là thứ ngươi vừa đi qua.' },
+    { id: 'l06', course_id: 'default-web', han: '色', title: 'Sắc tướng quyết — màu, nền và biến CSS', cat: 'CSS', minutes: 28, exp: 220, tier: 2, desc: 'Dựng hệ sắc riêng cho môn phái, đừng vay màu của kẻ khác.' },
+    { id: 'l07', course_id: 'default-web', han: '佈', title: 'Bố cục trận — Flexbox và Grid', cat: 'CSS', minutes: 35, exp: 280, tier: 3, desc: 'Xếp đặt điện đường sao cho vững ở mọi khổ màn hình.' },
+    { id: 'l08', course_id: 'default-web', han: '動', title: 'Khinh thân thuật — transition và keyframes', cat: 'CSS', minutes: 30, exp: 260, tier: 3, desc: 'Chuyển động phải có lý do: dẫn mắt, báo trạng thái, thưởng cho hành động.' },
+    { id: 'l09', course_id: 'default-web', han: '靈', title: 'Linh thức — biến, hàm và điều kiện JS', cat: 'JS', minutes: 40, exp: 320, tier: 4, desc: 'Thổi sinh khí vào trang tĩnh: trang bắt đầu biết suy nghĩ.' },
+    { id: 'l10', course_id: 'default-web', han: '感', title: 'Cảm ứng thuật — DOM và sự kiện', cat: 'JS', minutes: 38, exp: 310, tier: 4, desc: 'Trang lắng nghe ngón tay người dùng và đáp lại tức khắc.' },
+    { id: 'l11', course_id: 'default-web', han: '儲', title: 'Tàng bảo các — localStorage và trạng thái', cat: 'JS', minutes: 32, exp: 290, tier: 5, desc: 'Ghi nhớ tâm niệm giữa các lần bế quan, không để công phu trôi mất.' },
+    { id: 'l12', course_id: 'default-web', han: '通', title: 'Thông thiên thuật — fetch và bất đồng bộ', cat: 'JS', minutes: 45, exp: 380, tier: 5, desc: 'Gọi linh tín vượt ngàn dặm tới máy chủ và chờ hồi âm.' },
+    { id: 'l13', course_id: 'default-web', han: '盾', title: 'Hộ thân cương — xác thực và bảo mật', cat: 'Bảo mật', minutes: 42, exp: 400, tier: 6, desc: 'Không bao giờ lưu mật khẩu thô, không bao giờ lộ khoá bí mật ra tiền sảnh.' },
+    { id: 'l14', course_id: 'default-web', han: '陣', title: 'Đại trận đồ — xác thực phía máy chủ và phân quyền', cat: 'Bảo mật', minutes: 48, exp: 450, tier: 6, desc: 'Mỗi tu sĩ chỉ được mở động phủ của chính mình. Máy chủ giữ điều đó.' }
   ];
 
   const QUOTES = [
@@ -39,11 +43,29 @@
     { t: 'Thiên lý chi hành, thủy vu túc hạ.', c: 'Đạo Đức Kinh · chương sáu mươi tư' }
   ];
 
-  const CAT_COLOR = { HTML: '#ff7a6b', CSS: '#60a5fa', JS: '#f2c14e', 'Bảo mật': '#34f5c5' };
+  const CAT_COLOR = {
+    HTML: '#ff7a6b',
+    CSS: '#60a5fa',
+    JS: '#f2c14e',
+    'Bảo mật': '#34f5c5',
+    'Chương 1 · Tổng quan': '#60a5fa',
+    'Chương 2 · Mật mã đối xứng': '#f2c14e',
+    'Chương 3 · Khoá công khai & Hash': '#b98cff',
+    'Chương 4 · An ninh mạng': '#34f5c5',
+    'Chương 5 · An ninh hệ thống': '#ff7a6b'
+  };
+  const CAT_PALETTE = ['#60a5fa', '#34f5c5', '#f2c14e', '#b98cff', '#ff7a6b', '#22d3ee', '#ff4fd8', '#a3e635'];
 
   const D = {
-    REALMS, LESSONS, QUOTES, CAT_COLOR,
+    REALMS, COURSES, LESSONS, QUOTES, CAT_COLOR,
     MAX_REALM: REALMS.length,
+
+    catColor(cat) {
+      if (!cat) return '#b98cff';
+      if (CAT_COLOR[cat]) return CAT_COLOR[cat];
+      const h = (IA.u && IA.u.hashStr) ? IA.u.hashStr(String(cat)) : cat.length;
+      return CAT_PALETTE[h % CAT_PALETTE.length];
+    },
 
     realmIndex(exp) {
       const e = Math.max(0, Number(exp) || 0);

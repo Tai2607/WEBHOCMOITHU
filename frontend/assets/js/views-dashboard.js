@@ -139,14 +139,214 @@
     </section>`;
   }
 
+  const catalogState = { courseId: null, cat: 'Tất cả' };
+
+  function visibleCourses() {
+    const all = D.COURSES || [];
+    const pub = all.filter(c => c.status === 'published');
+    if (pub.length) return pub;
+    return all;
+  }
+
+  function courseLessons(courseId) {
+    if (!courseId || courseId === 'all') return D.LESSONS;
+    const match = D.LESSONS.filter(l => l.course_id === courseId);
+    return match.length ? match : D.LESSONS;
+  }
+
+  function ensureCourseSelected() {
+    const courses = visibleCourses();
+    if (!courses.length) { catalogState.courseId = null; return null; }
+    if (!catalogState.courseId || !courses.some(c => c.id === catalogState.courseId)) {
+      catalogState.courseId = courses[0].id;
+      catalogState.cat = 'Tất cả';
+    }
+    return courses.find(c => c.id === catalogState.courseId) || courses[0];
+  }
+
+  /* Chuyển đổi Markdown bài giảng sang HTML an toàn (đã escape HTML trước) */
+  function renderMarkdown(raw) {
+    const text = String(raw || '').replace(/\r\n/g, '\n').trim();
+    if (!text) return '<p class="muted">Bài giảng chưa có nội dung chi tiết.</p>';
+    const lines = text.split('\n');
+    const out = [];
+    let i = 0;
+
+    function inline(s) {
+      let h = U.esc(s);
+      h = h.replace(/`([^`]+)`/g, '<code>$1</code>');
+      h = h.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+      h = h.replace(/(^|[\s(])\*([^*]+)\*(?=[\s).,;:!?]|$)/g, '$1<em>$2</em>');
+      return h;
+    }
+
+    while (i < lines.length) {
+      const line = lines[i];
+      if (!line.trim()) { i++; continue; }
+
+      if (/^```/.test(line.trim())) {
+        const buf = [];
+        i++;
+        while (i < lines.length && !/^```/.test(lines[i].trim())) { buf.push(lines[i]); i++; }
+        if (i < lines.length) i++;
+        out.push(`<div class="lr-code"><pre>${U.esc(buf.join('\n'))}</pre></div>`);
+        continue;
+      }
+
+      if (line.trim().startsWith('|') && i + 1 < lines.length && /^\s*\|[\s:-]+\|/.test(lines[i + 1])) {
+        const parseRow = (r) => r.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map(c => c.trim());
+        const headers = parseRow(line);
+        i += 2;
+        const rows = [];
+        while (i < lines.length && lines[i].trim().startsWith('|')) { rows.push(parseRow(lines[i])); i++; }
+        out.push(`<div class="lr-table-wrap"><table class="lr-table"><thead><tr>${headers.map(h => `<th>${inline(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${headers.map((_, idx) => `<td>${inline(r[idx] || '')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`);
+        continue;
+      }
+
+      const hm = /^(#{2,4})\s+(.*)$/.exec(line.trim());
+      if (hm) {
+        const lvl = hm[1].length;
+        out.push(`<h${lvl + 1}>${inline(hm[2])}</h${lvl + 1}>`);
+        i++; continue;
+      }
+
+      if (/^>\s?/.test(line.trim())) {
+        const buf = [];
+        while (i < lines.length && /^>\s?/.test(lines[i].trim())) { buf.push(lines[i].trim().replace(/^>\s?/, '')); i++; }
+        out.push(`<blockquote class="lr-quote">${buf.map(inline).join('<br>')}</blockquote>`);
+        continue;
+      }
+
+      if (/^\s*[-*]\s+/.test(line)) {
+        const items = [];
+        while (i < lines.length && /^\s*[-*]\s+/.test(lines[i])) {
+          items.push(lines[i].replace(/^\s*[-*]\s+/, ''));
+          i++;
+        }
+        out.push(`<ul class="lr-list">${items.map(it => `<li>${inline(it)}</li>`).join('')}</ul>`);
+        continue;
+      }
+
+      if (/^\s*\d+\.\s+/.test(line)) {
+        const items = [];
+        while (i < lines.length && /^\s*\d+\.\s+/.test(lines[i])) {
+          items.push(lines[i].replace(/^\s*\d+\.\s+/, ''));
+          i++;
+        }
+        out.push(`<ol class="lr-olist">${items.map(it => `<li>${inline(it)}</li>`).join('')}</ol>`);
+        continue;
+      }
+
+      const para = [];
+      while (i < lines.length && lines[i].trim() && !/^(```|#{2,4}\s|>\s?|\s*[-*]\s+|\s*\d+\.\s+|\|)/.test(lines[i])) {
+        para.push(lines[i].trim());
+        i++;
+      }
+      out.push(`<p>${inline(para.join(' '))}</p>`);
+    }
+    return out.join('');
+  }
+
+  function openLessonReader(lessonId) {
+    const l = D.LESSONS.find(x => x.id === lessonId);
+    if (!l) return;
+    const list = courseLessons(l.course_id || catalogState.courseId);
+    const idx = list.findIndex(x => x.id === lessonId);
+    const prev = idx > 0 ? list[idx - 1] : null;
+    const next = idx >= 0 && idx + 1 < list.length ? list[idx + 1] : null;
+    const course = (D.COURSES || []).find(c => c.id === l.course_id);
+    const done = (IA.auth.profile && IA.auth.profile.lessons || []).includes(l.id);
+    const color = D.catColor(l.cat);
+
+    const m = ui.modal({
+      title: l.title,
+      sub: (course ? course.title + ' · ' : '') + (l.cat || 'Bài giảng'),
+      icon: 'book',
+      wide: true,
+      body: `
+        <div class="lr-meta">
+          <span class="tag" style="color:${color};background:rgba(185,140,255,.1);box-shadow:inset 0 0 0 1px ${color}55">${U.esc(l.cat || 'Tổng quát')}</span>
+          <span>${U.icon('clock')}${l.minutes} phút</span>
+          <span>${U.icon('mountain')}${U.esc(D.realmName(l.tier))}</span>
+          <span class="mono gold">+${U.num(l.exp)} tu vi</span>
+          ${done ? `<span class="tag tag-jade">✓ Đã lĩnh ngộ</span>` : ''}
+        </div>
+        ${l.desc ? `<div class="lr-summary">${U.esc(l.desc)}</div>` : ''}
+        <div class="lesson-reader">${renderMarkdown(l.content || l.desc)}</div>`,
+      footer: `
+        <div class="row wrap" style="margin-right:auto;gap:8px">
+          ${prev ? `<button class="btn btn-ghost btn-sm" type="button" data-jump="${U.attr(prev.id)}">${U.icon('arrowLeft')} Bài trước</button>` : ''}
+          ${next ? `<button class="btn btn-ghost btn-sm" type="button" data-jump="${U.attr(next.id)}">Bài tiếp ${U.icon('arrowRight')}</button>` : ''}
+        </div>
+        <button class="btn btn-ghost btn-sm" type="button" data-close>Đóng</button>
+        <button class="btn ${done ? 'btn-outline' : 'btn-qi'} btn-sm" type="button" data-complete>${done ? 'Thu hồi lĩnh ngộ' : U.icon('check') + ' Lĩnh ngộ (+' + U.num(l.exp) + ' tu vi)'}</button>`
+    });
+
+    m.on('[data-close]', 'click', () => m.close());
+    m.on('[data-jump]', 'click', (e) => {
+      const targetId = e.currentTarget.dataset.jump;
+      m.close();
+      setTimeout(() => openLessonReader(targetId), 120);
+    });
+    m.on('[data-complete]', 'click', async (e) => {
+      const btn = e.currentTarget;
+      btn.disabled = true;
+      try {
+        const res = await IA.auth.completeLesson(l.id);
+        IA.audio.cue(res.completed ? 'complete' : 'toggle');
+        if (res.completed) IA.fx.burstAt(btn, 30);
+        if (res.breakthrough) {
+          IA.ui.breakthrough(res.breakthrough.han);
+          ui.toast({ type: 'ok', title: 'Đột phá cảnh giới!', text: 'Ngươi đã bước vào ' + res.breakthrough.name + '.', timeout: 7000 });
+        } else {
+          ui.toast({ type: res.completed ? 'ok' : 'info', title: res.completed ? 'Lĩnh ngộ thành công' : 'Đã thu hồi công pháp', text: (res.completed ? '+' : '−') + U.num(l.exp) + ' tu vi' });
+        }
+        m.close();
+        IA.router.refresh();
+      } catch (err) {
+        btn.disabled = false;
+        ui.toast({ type: 'err', title: 'Không ghi được công pháp', text: err.message });
+      }
+    });
+  }
+
   function lessonsPanel(p) {
     const done = p.lessons || [];
-    return `<section class="panel">
+    const courses = visibleCourses();
+    const activeCourse = ensureCourseSelected();
+    const list = courseLessons(activeCourse ? activeCourse.id : null);
+    const doneInCourse = list.filter(l => done.includes(l.id)).length;
+    const cats = [];
+    list.forEach(l => { if (l.cat && !cats.includes(l.cat)) cats.push(l.cat); });
+    const filters = ['Tất cả', ...cats, 'Chưa lĩnh ngộ'];
+    if (!filters.includes(catalogState.cat)) catalogState.cat = 'Tất cả';
+
+    return `<section class="panel" id="catalogPanel">
       <div class="panel-h"><span class="ic v">${U.icon('book')}</span>
-        <div class="grow"><h3>Tàng Kinh Các · công pháp</h3><div class="sub">Lĩnh ngộ để nhận tu vi, bấm lại để thu hồi</div></div>
-        <span class="tag tag-jade" id="lessonCount">${done.length}/${D.LESSONS.length}</span></div>
+        <div class="grow">
+          <h3>Tàng Kinh Các · ${activeCourse ? U.esc(activeCourse.title) : 'Công pháp'}</h3>
+          <div class="sub">${courses.length > 1 ? `Chọn môn học bên dưới (${courses.length} môn) · bấm vào bài để đọc nội dung chi tiết` : 'Bấm vào từng bài để đọc nội dung chi tiết, sau đó bấm Lĩnh ngộ để nhận tu vi'}</div>
+        </div>
+        <span class="tag tag-jade" id="lessonCount">${doneInCourse}/${list.length}</span>
+      </div>
+      ${courses.length > 1 ? `<div class="course-grid" id="courseGrid">
+        ${courses.map(c => {
+          const cl = D.LESSONS.filter(l => l.course_id === c.id);
+          const cd = cl.filter(l => done.includes(l.id)).length;
+          const pct = cl.length ? Math.round((cd / cl.length) * 100) : 0;
+          const on = activeCourse && c.id === activeCourse.id;
+          return `<button class="course-card${on ? ' on' : ''}" type="button" data-course="${U.attr(c.id)}">
+            <div class="cc-top">
+              <b>${U.esc(c.title)}</b>
+              <span class="tag ${pct === 100 && cl.length ? 'tag-jade' : on ? 'tag-gold' : 'tag-mute'}">${cd}/${cl.length} bài</span>
+            </div>
+            ${c.description ? `<p class="cc-desc">${U.esc(c.description)}</p>` : ''}
+            <div class="course-bar"><i style="width:${pct}%"></i></div>
+          </button>`;
+        }).join('')}
+      </div>` : ''}
       <div class="lesson-filter" id="lessonFilter">
-        ${['Tất cả', 'HTML', 'CSS', 'JS', 'Bảo mật', 'Chưa lĩnh ngộ'].map((c, i) => `<button class="chip${i === 0 ? ' on' : ''}" type="button" data-cat="${U.attr(c)}">${U.esc(c)}</button>`).join('')}
+        ${filters.map(c => `<button class="chip${c === catalogState.cat ? ' on' : ''}" type="button" data-cat="${U.attr(c)}">${U.esc(c)}</button>`).join('')}
       </div>
       <div id="lessonList"></div>
     </section>`;
@@ -156,29 +356,43 @@
     const box = U.qs('#lessonList', scope);
     if (!box) return;
     const done = p.lessons || [];
-    let list = D.LESSONS;
+    const activeCourse = ensureCourseSelected();
+    let list = courseLessons(activeCourse ? activeCourse.id : null);
     if (cat === 'Chưa lĩnh ngộ') list = list.filter(l => !done.includes(l.id));
     else if (cat && cat !== 'Tất cả') list = list.filter(l => l.cat === cat);
     if (!list.length) {
-      box.innerHTML = `<div class="empty">${U.icon('scroll')}<b>Không có công pháp nào</b><p>Thử đổi bộ lọc khác xem sao.</p></div>`;
+      box.innerHTML = `<div class="empty">${U.icon('scroll')}<b>Không có bài giảng nào</b><p>Thử đổi bộ lọc hoặc chọn môn học khác xem sao.</p></div>`;
       return;
     }
     box.innerHTML = list.map(l => {
       const ok = done.includes(l.id);
-      const color = D.CAT_COLOR[l.cat] || '#b98cff';
-      return `<article class="lesson${ok ? ' done' : ''}" data-lesson="${l.id}">
-        <span class="glyph han">${l.han}</span>
-        <div class="li"><b>${U.esc(l.title)}</b>
+      const color = D.catColor(l.cat);
+      return `<article class="lesson${ok ? ' done' : ''}" data-lesson="${U.attr(l.id)}">
+        <span class="glyph han" data-read="${U.attr(l.id)}" role="button" tabindex="0" title="Đọc bài giảng">${U.esc(l.han || '經')}</span>
+        <div class="li" data-read="${U.attr(l.id)}" role="button" tabindex="0">
+          <b>${U.esc(l.title)}</b>
+          ${l.desc ? `<div class="lesson-desc">${U.esc(l.desc)}</div>` : ''}
           <div class="lm">
-            <span style="color:${color}">${U.icon('star')}${U.esc(l.cat)}</span>
+            <span style="color:${color}">${U.icon('star')}${U.esc(l.cat || 'Tổng quát')}</span>
             <span>${U.icon('clock')}${l.minutes} phút</span>
             <span>${U.icon('mountain')}${U.esc(D.realmName(l.tier))}</span>
           </div>
         </div>
         <span class="reward">${ok ? '✓ ' : '+'}${U.num(l.exp)}</span>
-        <button class="btn ${ok ? 'btn-ghost' : 'btn-outline'} btn-sm" type="button" data-toggle="${l.id}">${ok ? 'Thu hồi' : 'Lĩnh ngộ'}</button>
+        <div class="lesson-acts">
+          <button class="btn btn-ghost btn-sm" type="button" data-read="${U.attr(l.id)}">${U.icon('book')} Đọc</button>
+          <button class="btn ${ok ? 'btn-ghost' : 'btn-outline'} btn-sm" type="button" data-toggle="${U.attr(l.id)}">${ok ? 'Thu hồi' : 'Lĩnh ngộ'}</button>
+        </div>
       </article>`;
     }).join('');
+
+    U.qsa('[data-read]', box).forEach(el => {
+      const go = () => { IA.audio.cue('tick'); openLessonReader(el.dataset.read); };
+      el.addEventListener('click', go);
+      if (el.tagName !== 'BUTTON') {
+        el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+      }
+    });
 
     U.qsa('[data-toggle]', box).forEach(btn => btn.addEventListener('click', async () => {
       const id = btn.dataset.toggle;
@@ -194,13 +408,38 @@
           IA.ui.breakthrough(res.breakthrough.han);
           ui.toast({ type: 'ok', title: 'Đột phá cảnh giới!', text: 'Ngươi đã bước vào ' + res.breakthrough.name + '.', timeout: 7000 });
         } else {
-          ui.toast({ type: res.completed ? 'ok' : 'info', title: res.completed ? 'Lĩnh ngộ thành công' : 'Đã thu hồi công pháp', text: (res.completed ? '+' : '−') + U.num(D.LESSONS.find(l => l.id === id).exp) + ' tu vi' });
+          const found = D.LESSONS.find(l => l.id === id);
+          ui.toast({ type: res.completed ? 'ok' : 'info', title: res.completed ? 'Lĩnh ngộ thành công' : 'Đã thu hồi công pháp', text: (res.completed ? '+' : '−') + U.num(found ? found.exp : 0) + ' tu vi' });
         }
         IA.router.refresh();
       } catch (e) {
         row.classList.toggle('done', wasDone);
         ui.toast({ type: 'err', title: 'Không ghi được công pháp', text: e.message });
       } finally { btn.disabled = false; }
+    }));
+  }
+
+  function bindCatalog(scope) {
+    renderLessons(scope, IA.auth.profile, catalogState.cat);
+    U.qsa('#courseGrid [data-course]', scope).forEach(btn => btn.addEventListener('click', () => {
+      const nextId = btn.dataset.course;
+      if (nextId === catalogState.courseId) return;
+      catalogState.courseId = nextId;
+      catalogState.cat = 'Tất cả';
+      IA.audio.cue('tick');
+      const host = U.qs('#catalogPanel', scope);
+      if (host) {
+        const tmp = document.createElement('div');
+        tmp.innerHTML = lessonsPanel(IA.auth.profile);
+        host.replaceWith(tmp.firstElementChild);
+        bindCatalog(scope);
+      }
+    }));
+    U.qsa('#lessonFilter .chip', scope).forEach(b => b.addEventListener('click', () => {
+      catalogState.cat = b.dataset.cat;
+      U.qsa('#lessonFilter .chip', scope).forEach(x => x.classList.toggle('on', x === b));
+      renderLessons(scope, IA.auth.profile, catalogState.cat);
+      IA.audio.cue('tick');
     }));
   }
 
@@ -396,12 +635,7 @@
 
     const scope = root;
     bindTimer(scope);
-    renderLessons(scope, p, 'Tất cả');
-    U.qsa('#lessonFilter .chip', scope).forEach(b => b.addEventListener('click', () => {
-      U.qsa('#lessonFilter .chip', scope).forEach(x => x.classList.toggle('on', x === b));
-      renderLessons(scope, IA.auth.profile, b.dataset.cat);
-      IA.audio.cue('tick');
-    }));
+    bindCatalog(scope);
     U.qs('#editProfile', scope).addEventListener('click', () => profileDrawer(IA.auth.profile));
     U.qsa('[data-nav]', scope).forEach(a => a.addEventListener('click', IA.router.linkHandler));
   }

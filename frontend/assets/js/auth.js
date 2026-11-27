@@ -38,8 +38,12 @@
 
   async function loadCatalog() {
     try {
-      const list = await api.get('/lessons');
-      if (Array.isArray(list) && list.length) IA.domain.LESSONS.splice(0, IA.domain.LESSONS.length, ...list);
+      const [courses, list] = await Promise.all([
+        api.get('/courses').catch(() => null),
+        api.get('/lessons').catch(() => null)
+      ]);
+      if (Array.isArray(courses)) IA.domain.COURSES.splice(0, IA.domain.COURSES.length, ...courses);
+      if (Array.isArray(list)) IA.domain.LESSONS.splice(0, IA.domain.LESSONS.length, ...list);
     } catch (e) { /* giữ danh mục dự phòng đã nạp sẵn */ }
   }
 
@@ -167,6 +171,7 @@
     },
 
     async checkServer() { return api.health(); },
+    reloadCatalog: loadCatalog,
 
     admin: {
       list: () => api.get('/admin/users'),
@@ -174,7 +179,21 @@
       setStatus: (ids, status) => api.put('/admin/users/status', { ids: [].concat(ids), status }),
       remove: (ids) => api.post('/admin/users/delete', { ids: [].concat(ids) }),
       restore: (ids) => api.post('/admin/users/restore', { ids: [].concat(ids) }),
-      stats: () => api.get('/admin/statistics')
+      stats: () => api.get('/admin/statistics'),
+      courses: {
+        list: () => api.get('/courses'),
+        get: (id) => api.get('/courses/' + encodeURIComponent(id)),
+        create: (data) => api.post('/courses', data),
+        update: (id, data) => api.put('/courses/' + encodeURIComponent(id), data),
+        remove: (id) => api.del('/courses/' + encodeURIComponent(id))
+      },
+      lessons: {
+        list: () => api.get('/lessons'),
+        get: (id) => api.get('/lessons/' + encodeURIComponent(id)),
+        create: (data) => api.post('/lessons', data),
+        update: (id, data) => api.put('/lessons/' + encodeURIComponent(id), data),
+        remove: (id) => api.del('/lessons/' + encodeURIComponent(id))
+      }
     }
   };
 

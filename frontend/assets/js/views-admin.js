@@ -8,7 +8,7 @@
   const PAGE_SIZE = 8;
 
   const st = {
-    users: [], stats: null, loading: false,
+    users: [], stats: null, courses: [], lessons: [], loading: false,
     q: '', realm: 'all', role: 'all', status: 'all',
     sort: 'created_at', dir: 'desc', page: 1,
     selected: new Set(), views: U.store.get(VIEWS_KEY, [])
@@ -475,14 +475,351 @@
     }));
   }
 
+  /* ── QUẢN LÝ MÔN HỌC & BÀI GIẢNG ── */
+  const COURSE_STATUS_TAG = {
+    published: '<span class="tag tag-jade">Công khai</span>',
+    draft: '<span class="tag tag-warn">Bản nháp</span>',
+    archived: '<span class="tag tag-mute">Lưu trữ</span>'
+  };
+
+  function renderCoursesAdmin() {
+    const host = U.qs('#adminCoursesHost');
+    if (!host) return;
+    if (!st.courses.length) {
+      host.innerHTML = `<div class="empty">${U.icon('book')}<b>Chưa có môn học nào</b><p>Bấm “Thêm môn học” hoặc “Nhập JSON môn học” để tải môn đầu tiên lên.</p></div>`;
+      return;
+    }
+    host.innerHTML = `<div class="admin-courses">${st.courses.map(c => {
+      const cnt = st.lessons.filter(l => l.course_id === c.id).length || c.lesson_count || 0;
+      return `<div class="course-admin-row" data-cid="${U.attr(c.id)}">
+        <div class="car-info">
+          <b>${U.esc(c.title)} ${COURSE_STATUS_TAG[c.status] || ''} <span class="tag tag-violet">${cnt} bài</span></b>
+          ${c.description ? `<p>${U.esc(c.description)}</p>` : ''}
+        </div>
+        <div class="car-acts">
+          <button class="btn btn-outline btn-sm" type="button" data-cact="lessons">${U.icon('book')} Bài giảng (${cnt})</button>
+          <button class="btn btn-ghost btn-sm" type="button" data-cact="edit">${U.icon('edit')} Sửa</button>
+          <button class="btn btn-ghost btn-sm" type="button" data-cact="del" style="color:#ffb0be">${U.icon('trash')} Xoá</button>
+        </div>
+      </div>`;
+    }).join('')}</div>`;
+
+    U.qsa('[data-cact]', host).forEach(btn => btn.addEventListener('click', async () => {
+      const id = btn.closest('[data-cid]').dataset.cid;
+      const c = st.courses.find(x => x.id === id);
+      if (!c) return;
+      const act = btn.dataset.cact;
+      if (act === 'lessons') openCourseLessonsModal(c);
+      else if (act === 'edit') openCourseFormModal(c);
+      else if (act === 'del') {
+        const ok = await ui.confirm({
+          title: 'Xoá môn học?',
+          sub: c.title,
+          danger: true,
+          okLabel: 'Xoá môn học',
+          text: 'Mọi bài giảng và tiến trình học của môn này sẽ bị xoá vĩnh viễn. Điểm tu vi đã tích luỹ của học viên không thay đổi.'
+        });
+        if (!ok) return;
+        try {
+          await IA.auth.admin.courses.remove(c.id);
+          ui.toast({ type: 'ok', title: 'Đã xoá môn học', text: c.title });
+          await IA.auth.reloadCatalog();
+          await reload(true);
+        } catch (e) { ui.toast({ type: 'err', title: 'Không xoá được môn học', text: e.message }); }
+      }
+    }));
+  }
+
+  function openCourseFormModal(course) {
+    const isEdit = !!course;
+    const m = ui.modal({
+      title: isEdit ? 'Sửa thông tin môn học' : 'Thêm môn học mới',
+      sub: 'Hỗ trợ tải nhiều môn học khác nhau lên cùng một nền tảng',
+      icon: 'book',
+      body: `
+        <div class="field"><label class="field-lbl" for="cfTitle"><span>Tên môn học</span></label>
+          <div class="input-wrap"><input class="input no-ico" id="cfTitle" maxlength="200" data-autofocus value="${U.attr(course ? course.title : '')}" placeholder="Ví dụ: Mạng Máy Tính"></div>
+          <div class="field-msg" role="alert"></div></div>
+        <div class="field"><label class="field-lbl" for="cfDesc"><span>Mô tả ngắn</span></label>
+          <textarea class="input no-ico" id="cfDesc" maxlength="5000" placeholder="Giới thiệu giảng viên, số chương, mục tiêu môn học…">${U.esc(course ? (course.description || '') : '')}</textarea>
+          <div class="field-msg" role="alert"></div></div>
+        <div class="form-grid-2">
+          <div class="field"><label class="field-lbl" for="cfStatus"><span>Trạng thái</span></label>
+            <select class="input no-ico" id="cfStatus">
+              <option value="published"${!course || course.status === 'published' ? ' selected' : ''}>Công khai (học viên thấy)</option>
+              <option value="draft"${course && course.status === 'draft' ? ' selected' : ''}>Bản nháp (chỉ quản trị thấy)</option>
+              <option value="archived"${course && course.status === 'archived' ? ' selected' : ''}>Lưu trữ</option>
+            </select></div>
+          <div class="field"><label class="field-lbl" for="cfThumb"><span>Ảnh bìa (tuỳ chọn https://)</span></label>
+            <input class="input no-ico" id="cfThumb" maxlength="512" value="${U.attr(course ? (course.thumbnail || '') : '')}" placeholder="Bỏ trống nếu không dùng">
+            <div class="field-msg" role="alert"></div></div>
+        </div>`,
+      footer: `<button class="btn btn-ghost btn-sm" type="button" data-close>Hủy</button>
+        <button class="btn btn-gold btn-sm" type="button" data-save>${U.icon('save')} ${isEdit ? 'Lưu thay đổi' : 'Tạo môn học'}</button>`
+    });
+    m.on('[data-close]', 'click', () => m.close());
+    m.on('[data-save]', 'click', async (e) => {
+      const titleEl = U.qs('#cfTitle', m.box);
+      const thumbEl = U.qs('#cfThumb', m.box);
+      const title = titleEl.value.trim();
+      const description = U.qs('#cfDesc', m.box).value.trim();
+      const status = U.qs('#cfStatus', m.box).value;
+      const thumbnail = thumbEl.value.trim();
+      if (!title) { ui.fieldError(titleEl, 'Tên môn học không được để trống.'); return; }
+      ui.fieldError(titleEl, '');
+      if (thumbnail && !/^https:\/\//i.test(thumbnail)) { ui.fieldError(thumbEl, 'Ảnh bìa phải bắt đầu bằng https://'); return; }
+      ui.fieldError(thumbEl, '');
+      const btn = e.currentTarget;
+      ui.setLoading(btn, true, 'Đang lưu…');
+      try {
+        const payload = { title, description, status, thumbnail };
+        if (isEdit) await IA.auth.admin.courses.update(course.id, payload);
+        else await IA.auth.admin.courses.create(payload);
+        m.close();
+        ui.toast({ type: 'ok', title: isEdit ? 'Đã cập nhật môn học' : 'Đã tạo môn học mới', text: title });
+        await IA.auth.reloadCatalog();
+        await reload(true);
+      } catch (err) {
+        ui.setLoading(btn, false);
+        ui.toast({ type: 'err', title: 'Không lưu được môn học', text: err.message });
+      }
+    });
+  }
+
+  function openLessonFormModal(course, lesson, onDone) {
+    const isEdit = !!lesson;
+    const courseLessons = st.lessons.filter(l => l.course_id === course.id);
+    const defaultOrder = lesson ? lesson.lesson_order : (courseLessons.length + 1);
+    const m = ui.modal({
+      title: isEdit ? 'Sửa bài giảng' : 'Thêm bài giảng mới',
+      sub: course.title,
+      icon: 'scroll',
+      wide: true,
+      body: `
+        <div class="form-grid-2">
+          <div class="field"><label class="field-lbl" for="lfTitle"><span>Tiêu đề bài giảng</span></label>
+            <input class="input no-ico" id="lfTitle" maxlength="200" data-autofocus value="${U.attr(lesson ? lesson.title : '')}" placeholder="Ví dụ: Bài 1.1 — Tổng quan">
+            <div class="field-msg" role="alert"></div></div>
+          <div class="field"><label class="field-lbl" for="lfCat"><span>Chương / Chủ đề</span></label>
+            <input class="input no-ico" id="lfCat" maxlength="64" value="${U.attr(lesson ? (lesson.cat || '') : '')}" placeholder="Ví dụ: Chương 1 · Tổng quan"></div>
+        </div>
+        <div class="form-grid-3">
+          <div class="field"><label class="field-lbl" for="lfHan"><span>Ký tự biểu trưng</span></label>
+            <input class="input no-ico" id="lfHan" maxlength="16" value="${U.attr(lesson ? (lesson.han || '') : '經')}" placeholder="經"></div>
+          <div class="field"><label class="field-lbl" for="lfOrder"><span>Thứ tự</span></label>
+            <input class="input no-ico" id="lfOrder" type="number" min="0" value="${U.attr(defaultOrder)}"></div>
+          <div class="field"><label class="field-lbl" for="lfSlug"><span>Mã slug (tuỳ chọn)</span></label>
+            <input class="input no-ico" id="lfSlug" maxlength="64" value="${U.attr(lesson ? lesson.id : '')}" placeholder="Để trống tự sinh">
+            <div class="field-msg" role="alert"></div></div>
+        </div>
+        <div class="form-grid-3">
+          <div class="field"><label class="field-lbl" for="lfMin"><span>Thời lượng (phút)</span></label>
+            <input class="input no-ico" id="lfMin" type="number" min="0" value="${U.attr(lesson ? lesson.minutes : 30)}"></div>
+          <div class="field"><label class="field-lbl" for="lfExp"><span>Tu vi thưởng (EXP)</span></label>
+            <input class="input no-ico" id="lfExp" type="number" min="0" value="${U.attr(lesson ? lesson.exp : 200)}"></div>
+          <div class="field"><label class="field-lbl" for="lfTier"><span>Cảnh giới (1–10)</span></label>
+            <input class="input no-ico" id="lfTier" type="number" min="1" max="10" value="${U.attr(lesson ? lesson.tier : 1)}"></div>
+        </div>
+        <div class="field"><label class="field-lbl" for="lfDesc"><span>Tóm tắt ngắn</span></label>
+          <input class="input no-ico" id="lfDesc" maxlength="5000" value="${U.attr(lesson ? (lesson.desc || '') : '')}" placeholder="1–2 câu mô tả ngắn hiển thị ngoài danh sách"></div>
+        <div class="field"><label class="field-lbl" for="lfContent"><span>Nội dung chi tiết (hỗ trợ Markdown: ## tiêu đề, bảng | |, \`\`\` công thức)</span></label>
+          <textarea class="input no-ico md-editor" id="lfContent" maxlength="30000" placeholder="## Nội dung chính&#10;- Ý 1&#10;- Ý 2">${U.esc(lesson ? (lesson.content || '') : '')}</textarea>
+          <div class="field-msg" role="alert"></div></div>`,
+      footer: `<button class="btn btn-ghost btn-sm" type="button" data-close>Hủy</button>
+        <button class="btn btn-gold btn-sm" type="button" data-save>${U.icon('save')} ${isEdit ? 'Lưu bài giảng' : 'Thêm bài giảng'}</button>`
+    });
+    m.on('[data-close]', 'click', () => m.close());
+    m.on('[data-save]', 'click', async (e) => {
+      const titleEl = U.qs('#lfTitle', m.box);
+      const slugEl = U.qs('#lfSlug', m.box);
+      const title = titleEl.value.trim();
+      const slug = slugEl.value.trim();
+      if (!title) { ui.fieldError(titleEl, 'Tiêu đề bài giảng không được để trống.'); return; }
+      ui.fieldError(titleEl, '');
+      if (slug && !/^[a-z0-9][a-z0-9_-]{0,63}$/.test(slug)) { ui.fieldError(slugEl, 'Slug chỉ gồm chữ thường a-z, số 0-9, _ và -.'); return; }
+      ui.fieldError(slugEl, '');
+      const payload = {
+        courseId: course.id,
+        title,
+        category: U.qs('#lfCat', m.box).value.trim(),
+        han: U.qs('#lfHan', m.box).value.trim() || '經',
+        lessonOrder: Math.max(0, Number(U.qs('#lfOrder', m.box).value) || 0),
+        minutes: Math.max(0, Number(U.qs('#lfMin', m.box).value) || 0),
+        exp: Math.max(0, Number(U.qs('#lfExp', m.box).value) || 0),
+        tier: U.clamp(Number(U.qs('#lfTier', m.box).value) || 1, 1, 10),
+        description: U.qs('#lfDesc', m.box).value.trim(),
+        content: U.qs('#lfContent', m.box).value
+      };
+      if (slug && (!isEdit || slug !== lesson.id)) payload.slug = slug;
+      const btn = e.currentTarget;
+      ui.setLoading(btn, true, 'Đang lưu…');
+      try {
+        if (isEdit) await IA.auth.admin.lessons.update(lesson.uuid || lesson.id, payload);
+        else await IA.auth.admin.lessons.create(payload);
+        m.close();
+        ui.toast({ type: 'ok', title: isEdit ? 'Đã lưu bài giảng' : 'Đã thêm bài giảng', text: title });
+        await IA.auth.reloadCatalog();
+        await reload(true);
+        if (onDone) onDone();
+      } catch (err) {
+        ui.setLoading(btn, false);
+        ui.toast({ type: 'err', title: 'Không lưu được bài giảng', text: err.message });
+      }
+    });
+  }
+
+  function openCourseLessonsModal(course) {
+    const list = st.lessons.filter(l => l.course_id === course.id).sort((a, b) => (a.lesson_order - b.lesson_order));
+    const m = ui.modal({
+      title: 'Bài giảng · ' + course.title,
+      sub: list.length + ' bài giảng · bấm Sửa để chỉnh nội dung chi tiết',
+      icon: 'book',
+      wide: true,
+      body: list.length
+        ? `<div class="lesson-admin-list">${list.map(l => `
+            <div class="lesson-admin-row" data-lid="${U.attr(l.id)}">
+              <span class="lar-han">${U.esc(l.han || '經')}</span>
+              <div class="lar-info">
+                <b>${l.lesson_order}. ${U.esc(l.title)}</b>
+                <span>${U.esc(l.cat || 'Tổng quát')} · ${l.minutes} phút · +${U.num(l.exp)} tu vi · slug: ${U.esc(l.id)}</span>
+              </div>
+              <button class="btn btn-ghost btn-sm" type="button" data-lact="edit">${U.icon('edit')} Sửa</button>
+              <button class="btn btn-ghost btn-sm" type="button" data-lact="del" style="color:#ffb0be">${U.icon('trash')}</button>
+            </div>`).join('')}</div>`
+        : `<div class="empty">${U.icon('scroll')}<b>Môn học chưa có bài giảng nào</b><p>Bấm “Thêm bài giảng” bên dưới để tạo bài đầu tiên.</p></div>`,
+      footer: `<button class="btn btn-ghost btn-sm" type="button" data-close>Đóng</button>
+        <button class="btn btn-gold btn-sm" type="button" data-add-lesson>${U.icon('plus')} Thêm bài giảng</button>`
+    });
+    m.on('[data-close]', 'click', () => m.close());
+    m.on('[data-add-lesson]', 'click', () => {
+      m.close();
+      setTimeout(() => openLessonFormModal(course, null, () => openCourseLessonsModal(course)), 120);
+    });
+    m.on('[data-lact]', 'click', async (e) => {
+      const btn = e.currentTarget;
+      const lid = btn.closest('[data-lid]').dataset.lid;
+      const l = list.find(x => x.id === lid);
+      if (!l) return;
+      if (btn.dataset.lact === 'edit') {
+        m.close();
+        setTimeout(() => openLessonFormModal(course, l, () => openCourseLessonsModal(course)), 120);
+      } else if (btn.dataset.lact === 'del') {
+        const ok = await ui.confirm({ title: 'Xoá bài giảng?', sub: l.title, danger: true, okLabel: 'Xoá', text: 'Xoá vĩnh viễn bài giảng này khỏi môn học.' });
+        if (!ok) return;
+        try {
+          await IA.auth.admin.lessons.remove(l.uuid || l.id);
+          ui.toast({ type: 'ok', title: 'Đã xoá bài giảng', text: l.title });
+          await IA.auth.reloadCatalog();
+          await reload(true);
+          m.close();
+          setTimeout(() => openCourseLessonsModal(course), 120);
+        } catch (err) { ui.toast({ type: 'err', title: 'Không xoá được bài giảng', text: err.message }); }
+      }
+    });
+  }
+
+  function openImportCourseModal() {
+    const sample = JSON.stringify({
+      title: 'Tên Môn Học Mới',
+      description: 'Mô tả tổng quan môn học',
+      status: 'published',
+      lessons: [
+        {
+          title: 'Bài 1.1 — Giới thiệu',
+          category: 'Chương 1',
+          han: '經',
+          minutes: 30,
+          exp: 200,
+          tier: 1,
+          description: 'Tóm tắt ngắn bài học',
+          content: '## Nội dung chính\n- Ý 1\n- Ý 2'
+        }
+      ]
+    }, null, 2);
+    const m = ui.modal({
+      title: 'Nhập nhanh môn học từ JSON',
+      sub: 'Tải trọn bộ một môn học kèm toàn bộ bài giảng chỉ trong 1 lần bấm',
+      icon: 'plus',
+      wide: true,
+      body: `
+        <div class="field"><label class="field-lbl" for="impFile"><span>Chọn tệp .json (hoặc dán trực tiếp bên dưới)</span></label>
+          <input class="input no-ico" id="impFile" type="file" accept=".json,application/json"></div>
+        <div class="field"><label class="field-lbl" for="impJson"><span>Dữ liệu JSON môn học</span></label>
+          <textarea class="input no-ico md-editor" id="impJson" placeholder="${U.attr(sample)}">${U.esc(sample)}</textarea>
+          <div class="field-msg" role="alert"></div></div>`,
+      footer: `<button class="btn btn-ghost btn-sm" type="button" data-close>Hủy</button>
+        <button class="btn btn-gold btn-sm" type="button" data-import>${U.icon('plus')} Nhập môn học</button>`
+    });
+    m.on('[data-close]', 'click', () => m.close());
+    const fileInp = U.qs('#impFile', m.box);
+    const ta = U.qs('#impJson', m.box);
+    fileInp.addEventListener('change', async () => {
+      const f = fileInp.files && fileInp.files[0];
+      if (!f) return;
+      ta.value = await f.text();
+    });
+    m.on('[data-import]', 'click', async (e) => {
+      let data;
+      try { data = JSON.parse(ta.value); }
+      catch (err) { ui.fieldError(ta, 'JSON không hợp lệ: ' + err.message); return; }
+      if (!data || !data.title || !Array.isArray(data.lessons)) {
+        ui.fieldError(ta, 'JSON cần có "title" (tên môn) và mảng "lessons".');
+        return;
+      }
+      ui.fieldError(ta, '');
+      const btn = e.currentTarget;
+      ui.setLoading(btn, true, 'Đang tải lên…');
+      try {
+        const course = await IA.auth.admin.courses.create({
+          title: String(data.title).trim(),
+          description: String(data.description || ''),
+          status: ['draft', 'published', 'archived'].includes(data.status) ? data.status : 'published'
+        });
+        let created = 0;
+        for (let i = 0; i < data.lessons.length; i++) {
+          const l = data.lessons[i];
+          if (!l || !l.title) continue;
+          const payload = {
+            courseId: course.id,
+            title: String(l.title).trim(),
+            category: String(l.category || l.cat || 'Tổng quát').slice(0, 64),
+            han: String(l.han || '經').slice(0, 16),
+            lessonOrder: Number.isInteger(l.lessonOrder) ? l.lessonOrder : (i + 1),
+            minutes: Math.max(0, Number(l.minutes) || 25),
+            exp: Math.max(0, Number(l.exp) || 200),
+            tier: U.clamp(Number(l.tier) || 1, 1, 10),
+            description: String(l.description || l.desc || '').slice(0, 5000),
+            content: String(l.content || l.description || l.desc || '').slice(0, 30000)
+          };
+          if (l.slug && /^[a-z0-9][a-z0-9_-]{0,63}$/.test(l.slug)) payload.slug = l.slug;
+          await IA.auth.admin.lessons.create(payload);
+          created++;
+        }
+        m.close();
+        ui.toast({ type: 'ok', title: 'Đã nhập môn học thành công', text: `${course.title} · ${created} bài giảng.` });
+        await IA.auth.reloadCatalog();
+        await reload(true);
+      } catch (err) {
+        ui.setLoading(btn, false);
+        ui.toast({ type: 'err', title: 'Nhập môn học gặp lỗi', text: err.message, timeout: 7000 });
+      }
+    });
+  }
+
   async function reload(quiet) {
     try {
-      const [users, stats] = await Promise.all([IA.auth.admin.list(), IA.auth.admin.stats()]);
-      st.users = users; st.stats = stats;
-      if (!quiet) ui.toast({ type: 'ok', title: 'Tiên Bảng đã cập nhật', text: users.length + ' hồ sơ được tải về.' });
+      const [users, stats, courses, lessons] = await Promise.all([
+        IA.auth.admin.list(),
+        IA.auth.admin.stats(),
+        IA.auth.admin.courses.list().catch(() => []),
+        IA.auth.admin.lessons.list().catch(() => [])
+      ]);
+      st.users = users; st.stats = stats; st.courses = courses; st.lessons = lessons;
+      if (!quiet) ui.toast({ type: 'ok', title: 'Tiên Bảng đã cập nhật', text: users.length + ' hồ sơ · ' + courses.length + ' môn học.' });
       if (alive(document.querySelector('#view')) && U.qs('#adminTableHost')) {
         const kpi = U.qs('#kpiHost'); if (kpi) kpi.innerHTML = kpiRow();
         const ch = U.qs('#chartsHost'); if (ch) ch.innerHTML = registrationChart() + realmChart();
+        renderCoursesAdmin();
         renderTable();
       }
     } catch (e) {
@@ -514,6 +851,16 @@
         </div>
       </div>
       <div id="kpiHost">${kpiRow()}</div>
+      <section class="panel accent" style="margin-bottom:16px" id="coursesAdminPanel">
+        <div class="panel-h"><span class="ic j">${U.icon('book')}</span>
+          <div class="grow"><h3>Quản lý Môn học & Bài giảng</h3><div class="sub">Tải lên nhiều môn học, thêm/sửa nội dung từng bài hoặc nhập hàng loạt từ JSON</div></div>
+          <div class="right">
+            <button class="btn btn-outline btn-sm" type="button" id="importCourseBtn">${U.icon('download')} Nhập JSON</button>
+            <button class="btn btn-gold btn-sm" type="button" id="addCourseBtn">${U.icon('plus')} Thêm môn học</button>
+          </div>
+        </div>
+        <div id="adminCoursesHost"><div class="empty">${U.icon('refresh')}<b>Đang tải danh sách môn học…</b></div></div>
+      </section>
       <section class="panel accent" style="margin-bottom:16px">
         <div class="panel-h"><span class="ic v">${U.icon('users')}</span>
           <div class="grow"><h3>Danh sách tu sĩ</h3><div class="sub" id="resultCount">đang tải…</div></div>
@@ -536,6 +883,8 @@
       st[id === 'fRealm' ? 'realm' : id === 'fRole' ? 'role' : 'status'] = e.target.value;
       st.page = 1; renderTable(); IA.audio.cue('tick');
     }));
+    U.qs('#addCourseBtn', scope).addEventListener('click', () => openCourseFormModal(null));
+    U.qs('#importCourseBtn', scope).addEventListener('click', () => openImportCourseModal());
     U.qs('#reloadBtn', scope).addEventListener('click', () => reload(false));
     U.qs('#saveView', scope).addEventListener('click', () => {
       const m = ui.modal({
