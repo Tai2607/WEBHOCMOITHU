@@ -1,4 +1,5 @@
 import { ATTT_COURSE } from './attt-course';
+import { OOP_COURSE } from './oop-course';
 
 export interface LessonSeed {
   slug: string;
@@ -44,7 +45,8 @@ export const LESSON_SEEDS: readonly LessonSeed[] = [
 
 export const COURSE_SEEDS: readonly CourseSeed[] = [
   { ...DEFAULT_COURSE, lessons: LESSON_SEEDS },
-  ATTT_COURSE
+  ATTT_COURSE,
+  OOP_COURSE
 ];
 
-export { ATTT_COURSE };
+export { ATTT_COURSE, OOP_COURSE };

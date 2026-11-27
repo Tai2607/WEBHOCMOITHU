@@ -18,12 +18,13 @@ describe('courses', () => {
     const draft = await as(ctx.app, admin).post('/api/courses').send({ title: 'Bí kíp', status: 'draft' }).expect(201);
     const stu = await register(ctx.app);
     const list = await as(ctx.app, stu).get('/api/courses').expect(200);
-    expect(list.body.data).toHaveLength(2);
+    expect(list.body.data).toHaveLength(3);
     expect(list.body.data[0]).toMatchObject({ title: 'Nhập Môn Lập Trình Web', lesson_count: 14 });
     expect(list.body.data[1]).toMatchObject({ title: 'Nhập Môn An Toàn & Bảo Mật Thông Tin', lesson_count: 18 });
+    expect(list.body.data[2]).toMatchObject({ title: 'Nguyên Lý Lập Trình Hướng Đối Tượng (CSE224)', lesson_count: 9 });
     await as(ctx.app, stu).get(`/api/courses/${draft.body.data.id}`).expect(404);
     const all = await as(ctx.app, admin).get('/api/courses').expect(200);
-    expect(all.body.data).toHaveLength(3);
+    expect(all.body.data).toHaveLength(4);
     await as(ctx.app, admin).get(`/api/courses/${draft.body.data.id}`).expect(200);
   });
 
@@ -46,8 +47,8 @@ describe('courses', () => {
     await s.post('/api/lessons').send({ courseId: course.id, title: 'x' }).expect(403);
     await s.put('/api/lessons/l01').send({ title: 'x' }).expect(403);
     await s.del('/api/lessons/l01').expect(403);
-    expect(await ctx.prisma.course.count()).toBe(2);
-    expect(await ctx.prisma.lesson.count()).toBe(32);
+    expect(await ctx.prisma.course.count()).toBe(3);
+    expect(await ctx.prisma.lesson.count()).toBe(41);
   });
 
   it('admin CRUD on courses with validation', async () => {
@@ -74,7 +75,7 @@ describe('courses', () => {
     const course = await ctx.prisma.course.findFirstOrThrow({ where: { title: 'Nhập Môn Lập Trình Web' } });
     await as(ctx.app, admin).del(`/api/courses/${course.id}`).expect(200);
     expect(await ctx.prisma.lesson.count({ where: { courseId: course.id } })).toBe(0);
-    expect(await ctx.prisma.lesson.count()).toBe(18);
+    expect(await ctx.prisma.lesson.count()).toBe(27);
     expect(await ctx.prisma.learningProgress.count()).toBe(0);
   });
 });
@@ -83,7 +84,7 @@ describe('lessons', () => {
   it('lists published lessons in order and fetches by slug or uuid', async () => {
     const stu = await register(ctx.app);
     const list = await as(ctx.app, stu).get('/api/lessons').expect(200);
-    expect(list.body.data).toHaveLength(32);
+    expect(list.body.data).toHaveLength(41);
     expect(list.body.data[0]).toEqual(expect.objectContaining({ id: 'l01', lesson_order: 1 }));
     expect(Object.keys(list.body.data[0]).sort()).toEqual(['cat', 'content', 'course_id', 'desc', 'exp', 'han', 'id', 'lesson_order', 'minutes', 'tier', 'title', 'uuid']);
     const bySlug = await as(ctx.app, stu).get('/api/lessons/l02').expect(200);
@@ -98,7 +99,7 @@ describe('lessons', () => {
     const course = await as(ctx.app, admin).post('/api/courses').send({ title: 'Ẩn', status: 'draft' }).expect(201);
     const l = await as(ctx.app, admin).post('/api/lessons').send({ courseId: course.body.data.id, title: 'Bí mật' }).expect(201);
     const list = await as(ctx.app, stu).get('/api/lessons').expect(200);
-    expect(list.body.data).toHaveLength(32);
+    expect(list.body.data).toHaveLength(41);
     await as(ctx.app, stu).get(`/api/lessons/${l.body.data.id}`).expect(404);
   });
 
