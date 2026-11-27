@@ -1,8 +1,4 @@
-export const DEFAULT_COURSE = {
-  title: 'Nhập Môn Lập Trình Web',
-  description: 'Từ phù lục HTML đến hộ thân cương bảo mật: con đường mười bốn bộ công pháp cho tu sĩ mới nhập môn.',
-  status: 'published'
-} as const;
+import { ATTT_COURSE } from './attt-course';
 
 export interface LessonSeed {
   slug: string;
@@ -13,7 +9,21 @@ export interface LessonSeed {
   exp: number;
   tier: number;
   description: string;
+  content?: string;
 }
+
+export interface CourseSeed {
+  title: string;
+  description: string;
+  status: 'draft' | 'published' | 'archived';
+  lessons: readonly LessonSeed[];
+}
+
+export const DEFAULT_COURSE = {
+  title: 'Nhập Môn Lập Trình Web',
+  description: 'Từ phù lục HTML đến hộ thân cương bảo mật: con đường mười bốn bộ công pháp cho tu sĩ mới nhập môn.',
+  status: 'published'
+} as const;
 
 export const LESSON_SEEDS: readonly LessonSeed[] = [
   { slug: 'l01', han: '符', title: 'Phù lục căn bản — cấu trúc thẻ HTML', category: 'HTML', minutes: 25, exp: 180, tier: 1, description: 'Học cách dựng bộ khung một trang: thẻ, thuộc tính, thứ bậc nội dung.' },
@@ -31,3 +41,10 @@ export const LESSON_SEEDS: readonly LessonSeed[] = [
   { slug: 'l13', han: '盾', title: 'Hộ thân cương — xác thực và bảo mật', category: 'Bảo mật', minutes: 42, exp: 400, tier: 6, description: 'Không bao giờ lưu mật khẩu thô, không bao giờ lộ khoá bí mật ra tiền sảnh.' },
   { slug: 'l14', han: '陣', title: 'Đại trận đồ — xác thực phía máy chủ và phân quyền', category: 'Bảo mật', minutes: 48, exp: 450, tier: 6, description: 'Mỗi tu sĩ chỉ được mở động phủ của chính mình. Máy chủ giữ điều đó.' }
 ];
+
+export const COURSE_SEEDS: readonly CourseSeed[] = [
+  { ...DEFAULT_COURSE, lessons: LESSON_SEEDS },
+  ATTT_COURSE
+];
+
+export { ATTT_COURSE };
